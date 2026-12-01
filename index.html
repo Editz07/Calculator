@@ -53,6 +53,10 @@ body{--acc:var(--cyan);--acc-rgb:var(--cyan-rgb);--ext:#0a5f78}body.live{--acc:v
 .tl-track,.bar{position:relative;height:10px;background:rgba(var(--cyan-rgb),.14);box-shadow:inset 0 0 0 1px rgba(var(--cyan-rgb),.1)}
 .tl-track{margin:0 12px 24px}
 .bar{margin:30px 6px 20px}
+.bar::before{content:"";position:absolute;left:0;right:0;top:-14px;bottom:-14px}
+.bar-tip{position:absolute;bottom:calc(100% + 12px);left:0;transform:translateX(-50%) translateY(4px);padding:6px 12px;background:rgba(3,10,24,.98);border:1px solid rgba(var(--acc-rgb),.5);font:500 12px 'Space Grotesk',sans-serif;letter-spacing:1px;color:var(--text);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:6;font-variant-numeric:tabular-nums}
+.bar-tip b{color:var(--acc);font-weight:700}
+.bar.tip-on .bar-tip{opacity:1;transform:translateX(-50%)}
 .tl-fill,.bar-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(var(--acc-rgb),.35),var(--acc));box-shadow:0 0 12px var(--acc);transition:width 1s ease;animation:barPulse 1.8s ease-in-out infinite}
 @keyframes barPulse{0%,100%{filter:drop-shadow(0 0 4px rgba(var(--acc-rgb),.6)) brightness(1)}50%{filter:drop-shadow(0 0 10px rgba(var(--acc-rgb),.95)) brightness(1.35)}}
 .node{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;background:#030812;border:2px solid rgba(var(--cyan-rgb),.35);transition:background .5s,border-color .5s,box-shadow .5s}
@@ -63,6 +67,7 @@ body{--acc:var(--cyan);--acc-rgb:var(--cyan-rgb);--ext:#0a5f78}body.live{--acc:v
 .node.done .pl{color:var(--acc)}
 .node::after{content:attr(data-l);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%) translateY(4px);white-space:nowrap;padding:5px 10px;background:rgba(3,10,24,.98);border:1px solid rgba(var(--acc-rgb),.4);font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:10px;letter-spacing:1px;color:var(--text);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:5}
 .node:hover::after{opacity:1;transform:translateX(-50%)}
+.node.el::after{left:-9px;transform:translateY(4px)}.node.er::after{left:auto;right:-9px;transform:translateY(4px)}.node.el:hover::after,.node.er:hover::after{transform:none}
 @media(max-width:700px){.tl-head .nxt{display:none}.tl{padding:14px 18px 12px}.node .pl{font-size:8px}.tl-track .node{width:12px;height:12px;margin:-6px 0 0 -6px}.page{padding-bottom:170px}.card{padding:30px 22px 24px}.title{font-size:15px;letter-spacing:3px}.pct .int,.pct .dec{font-size:40px}}
 /* custom cursor */
 .cur-dot,.cur-ring{position:fixed;left:0;top:0;z-index:99999;pointer-events:none;opacity:0;transition:opacity .25s}
@@ -113,7 +118,7 @@ html.rs-t .page,html.rs-t .tl,html.rs-t #scanlines,html.rs-t #bg-canvas,html.rs-
     <span class="title-line"></span>
     <div class="pct"><span class="int" id="pInt">0</span><span class="dec" id="pDec">.0</span><span class="sym">%</span></div>
     <div class="pct-cap" id="pCap">COMPLETE</div>
-    <div class="bar" id="bar"><div class="bar-fill" id="barFill"></div></div>
+    <div class="bar" id="bar"><div class="bar-fill" id="barFill"></div><div class="bar-tip" id="barTip"></div></div>
     <div class="stage" id="stageTxt">Starting up</div>
     <button class="btn" id="goBtn">[ Refresh Website ]</button>
   </div>
@@ -612,7 +617,7 @@ $('pre').classList.add('out');setTimeout(function(){$('pre').style.display='none
 <script>
 /* ── Edit these two lines to change the schedule ── */
 var START = Date.UTC(2026, 10, 28, 11, 08, 0);   /* 27 Nov 2026, 18:50 GMT = 0% */
-var END   = Date.UTC(2026, 11, 03, 10, 00, 0);    /* 8 Dec 2026, 09:30 GMT */
+var END   = Date.UTC(2026, 11, 3, 10, 0, 0);    /* 3 Dec 2026, 10:00 GMT */
 
 var STAGES = [
   [9,'Website stripped'],[17,'Website fundamentals added'],[33,'Working features'],
@@ -623,7 +628,7 @@ var STAGES = [
 var tlNodes = [];
 function buildNodes(el, store, labels) {
   STAGES.forEach(function(s) {
-    var n = document.createElement('div'); n.className = 'node'; n.style.left = s[0] + '%';
+    var n = document.createElement('div'); n.className = 'node' + (s[0] >= 85 ? ' er' : s[0] <= 15 ? ' el' : ''); n.style.left = s[0] + '%';
     n.setAttribute('data-l', s[1]);
     if (labels) n.innerHTML = '<span class="pl">' + s[0] + '%</span>';
     el.appendChild(n); store.push(n);
@@ -646,9 +651,10 @@ if (window.ResizeObserver) new ResizeObserver(layoutRing).observe(card);
 addEventListener('resize', layoutRing);
 var preview = parseFloat(new URLSearchParams(location.search).get('p'));
 
+function getP() { var p = isNaN(preview) ? (Date.now() - START) / (END - START) * 100 : preview; return Math.max(0, Math.min(100, p)); }
+
 function update() {
-  var p = isNaN(preview) ? (Date.now() - START) / (END - START) * 100 : preview;
-  p = Math.max(0, Math.min(100, p));
+  var p = getP();
   var live = p >= 100;
   document.body.classList.toggle('live', live);
   var parts = (Math.floor(p * 10) / 10).toFixed(1).split('.');
@@ -675,6 +681,16 @@ function update() {
   document.getElementById('sub').textContent = live ? 'The Risk Calculator is back online' : 'The Risk Calculator is being rebuilt';
 }
 update(); tickId = setInterval(update, 250);
+
+/* progress bar hover: live percentage to 4 decimal places */
+(function () {
+  var bar = document.getElementById('bar'), tip = document.getElementById('barTip'), iv = null, mx = 0;
+  function fmt() { var v = Math.floor(getP() * 10000) / 10000; tip.innerHTML = '<b>' + v.toFixed(4) + '%</b>'; }
+  function pos() { var r = bar.getBoundingClientRect(), w = tip.offsetWidth / 2; tip.style.left = Math.max(w, Math.min(r.width - w, mx - r.left)) + 'px'; }
+  bar.addEventListener('pointerenter', function (e) { mx = e.clientX; bar.classList.add('tip-on'); fmt(); pos(); clearInterval(iv); iv = setInterval(function () { fmt(); pos(); }, 50); });
+  bar.addEventListener('pointermove', function (e) { mx = e.clientX; pos(); });
+  bar.addEventListener('pointerleave', function () { bar.classList.remove('tip-on'); clearInterval(iv); });
+})();
 
 /* ── new site gate + terminal transition ── */
 var KILL=false,entering=false;
@@ -791,7 +807,7 @@ goBtn.addEventListener('click',function(){
     mx=e.clientX;my=e.clientY;
     if(!seen){seen=true;rx=mx;ry=my;document.body.classList.add('cur-on')}
     dot.style.transform='translate('+mx+'px,'+my+'px)';
-    var h=e.target.closest&&e.target.closest('button,.node,.x,a,.mi,.dd div,[role=button]');
+    var h=e.target.closest&&e.target.closest('button,.node,.x,a,.mi,.dd div,#bar,[role=button]');
     ring.classList.toggle('hov',!!h);tr=h?45:0;
   });
   addEventListener('mousedown',function(){ring.classList.add('down')});
