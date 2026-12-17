@@ -1114,7 +1114,7 @@ function tick(){if(done)return;var s=load(),now=Date.now();
     $('updBar').firstChild.style.transform='scaleX(1)';set('updTitle','Update complete');set('updText','Opening V4.1');setTimeout(P.uFinish,1200);return}
   if(s.start){run();var k=Math.max(0,(now-s.start)/P.UPDATE_MS);set('updTitle','Updating to V4.1');set('updText',MSG[Math.min(MSG.length-1,Math.floor(k*MSG.length))]+'\u2026');$('updBar').firstChild.style.transform='scaleX('+k+')';return}
   var left=Math.ceil((P.UNLOCK_AT-now)/1000),wait=left>0;
-  set('updTitle',wait?'Version 4.1 is coming':'Version 4.1 is ready');set('updText',wait?'The update unlocks at 7:00pm UK time on 16 December.':'Updating takes 5 minutes.');
+  set('updTitle',wait?'Version 4.1 is coming':'Version 4.1 is ready');set('updText',wait?'The update unlocks soon.':'Updating takes 5 minutes.');
   $('updTime').hidden=!wait;$('updBtn').hidden=wait;if(wait)set('updTime',p(Math.floor(left/3600))+':'+p(Math.floor(left%3600/60))+':'+p(left%60))}
 $('updBtn').onclick=function(){if(Date.now()<P.UNLOCK_AT||load().start)return;save({start:Date.now()});tick()};
 $('upd').addEventListener('mousemove',function(e){var b=this.getBoundingClientRect();this.style.setProperty('--mx',(e.clientX-b.left)+'px');this.style.setProperty('--my',(e.clientY-b.top)+'px')});
