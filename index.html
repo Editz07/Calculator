@@ -1131,7 +1131,7 @@ var UPDATES = [
   {ver:'V4', notes:['Stripped Old Risk Calculator website and rebuilt from the ground up.','Added a winrate calculator section to the website.']}
 ];
 /* ══ V4.1 UPDATE ══ */
-var UNLOCK_AT = Date.UTC(2026,11,18,17,0,0);   /* 18 Dec 2026, 5pm UK (GMT) */
+var UNLOCK_AT = Date.UTC(2026,11,18,18,0,0);   /* 18 Dec 2026, 5pm UK (GMT) */
 var UPDATE_MS = 5*60*1000;                     /* length of the update */
 var g=function(i){return document.getElementById(i)},frame=g('siteFrame');
 function uDone(){try{var s=JSON.parse(localStorage.getItem('rc_update_v41'))||{};return !!s.done||!!(s.start&&Date.now()-s.start>=UPDATE_MS)}catch(e){return false}}
